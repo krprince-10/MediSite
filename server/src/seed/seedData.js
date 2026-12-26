@@ -1,0 +1,405 @@
+require('dotenv').config();
+const mongoose = require('mongoose');
+const connectDB = require('../config/db');
+const Medicine = require('../models/Medicine');
+const User = require('../models/User');
+const Order = require('../models/Order');
+
+const SAMPLE_MEDICINES = [
+  {
+    drugCode: 'JAK-014',
+    name: 'Paracetamol IP 650 mg',
+    saltComposition: 'Paracetamol 650 mg',
+    brandEquivalent: 'Dolo 650 / Calpol 650',
+    category: 'Pain & Fever',
+    dosageForm: 'Tablet',
+    packSize: '15 Tablets',
+    janAushadhiPrice: 12,
+    brandedPrice: 34,
+    stock: 180,
+    requiresPrescription: false,
+    description: 'Effective antipyretic and analgesic for fever, headache, body ache, and mild pain relief.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-082',
+    name: 'Metformin HCl SR 500 mg',
+    saltComposition: 'Metformin Hydrochloride Sustained Release 500 mg',
+    brandEquivalent: 'Glycomet 500 SR / Glucophage',
+    category: 'Diabetes',
+    dosageForm: 'SR Tablet',
+    packSize: '10 Tablets',
+    janAushadhiPrice: 14,
+    brandedPrice: 46,
+    stock: 140,
+    requiresPrescription: true,
+    description: 'First-line oral medication for blood glucose control in Type 2 Diabetes Mellitus.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-119',
+    name: 'Atorvastatin IP 10 mg',
+    saltComposition: 'Atorvastatin Calcium 10 mg',
+    brandEquivalent: 'Atorva 10 / Lipitor 10',
+    category: 'Cardiac & BP',
+    dosageForm: 'Tablet',
+    packSize: '10 Tablets',
+    janAushadhiPrice: 18,
+    brandedPrice: 78,
+    stock: 120,
+    requiresPrescription: true,
+    description: 'Statin therapy to manage cholesterol levels and support long-term cardiovascular health.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-203',
+    name: 'Pantoprazole Gastro-Resistant 40 mg',
+    saltComposition: 'Pantoprazole Sodium 40 mg',
+    brandEquivalent: 'Pan 40 / Pantocid 40',
+    category: 'Gastro',
+    dosageForm: 'Tablet',
+    packSize: '10 Tablets',
+    janAushadhiPrice: 16,
+    brandedPrice: 145,
+    stock: 200,
+    requiresPrescription: true,
+    description: 'Proton pump inhibitor for acidity, GERD, heartburn, and gastric ulcer protection.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-311',
+    name: 'Telmisartan IP 40 mg',
+    saltComposition: 'Telmisartan 40 mg',
+    brandEquivalent: 'Telma 40 / Tazloc 40',
+    category: 'Cardiac & BP',
+    dosageForm: 'Tablet',
+    packSize: '10 Tablets',
+    janAushadhiPrice: 22,
+    brandedPrice: 118,
+    stock: 95,
+    requiresPrescription: true,
+    description: 'Angiotensin II receptor blocker (ARB) prescribed for high blood pressure control.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-049',
+    name: 'Amoxycillin & Clavulanate 625 mg',
+    saltComposition: 'Amoxycillin 500 mg + Clavulanic Acid 125 mg',
+    brandEquivalent: 'Augmentin 625 Duo',
+    category: 'Antibiotics',
+    dosageForm: 'Tablet',
+    packSize: '6 Tablets',
+    janAushadhiPrice: 48,
+    brandedPrice: 132,
+    stock: 60,
+    requiresPrescription: true,
+    description: 'Broad-spectrum antibiotic combination prescribed for bacterial infections. Complete full course.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-417',
+    name: 'Glimepiride 1 mg + Metformin 500 mg SR',
+    saltComposition: 'Glimepiride 1 mg + Metformin SR 500 mg',
+    brandEquivalent: 'Amaryl M1 / Glimisave M1',
+    category: 'Diabetes',
+    dosageForm: 'SR Tablet',
+    packSize: '10 Tablets',
+    janAushadhiPrice: 26,
+    brandedPrice: 112,
+    stock: 80,
+    requiresPrescription: true,
+    description: 'Dual oral therapy supporting steady blood sugar control in Type 2 diabetes.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-528',
+    name: 'Vitamin D3 (Cholecalciferol) 60,000 IU',
+    saltComposition: 'Cholecalciferol 60,000 IU',
+    brandEquivalent: 'Uprise-D3 / Calcirol',
+    category: 'Vitamins',
+    dosageForm: 'Softgel Capsule',
+    packSize: '4 Capsules',
+    janAushadhiPrice: 30,
+    brandedPrice: 128,
+    stock: 110,
+    requiresPrescription: false,
+    description: 'Weekly Vitamin D3 supplement supporting bone strength, immunity, and muscle health.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-604',
+    name: 'Azithromycin IP 500 mg',
+    saltComposition: 'Azithromycin 500 mg',
+    brandEquivalent: 'Azee 500 / Azithral 500',
+    category: 'Antibiotics',
+    dosageForm: 'Tablet',
+    packSize: '5 Tablets',
+    janAushadhiPrice: 42,
+    brandedPrice: 119,
+    stock: 12,
+    requiresPrescription: true,
+    description: 'Macrolide antibiotic prescribed for respiratory, throat, and skin bacterial infections.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-710',
+    name: 'Jan Aushadhi Suvidha Oxo-Bio Pads',
+    saltComposition: 'Biodegradable Sanitary Napkins',
+    brandEquivalent: 'Standard Branded Sanitary Pads',
+    category: "Women's Care",
+    dosageForm: 'Hygiene Pack',
+    packSize: '4 Pads',
+    janAushadhiPrice: 4,
+    brandedPrice: 35,
+    stock: 300,
+    requiresPrescription: false,
+    description: 'Subsidized ₹1 per pad eco-friendly women’s hygiene napkins under PMBJP Suvidha scheme.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-815',
+    name: 'Calcium 500 mg + Vitamin D3 250 IU',
+    saltComposition: 'Calcium Carbonate 500 mg + Vitamin D3 250 IU',
+    brandEquivalent: 'Shelcal 500 / Cipcal 500',
+    category: 'Vitamins',
+    dosageForm: 'Tablet',
+    packSize: '15 Tablets',
+    janAushadhiPrice: 28,
+    brandedPrice: 131,
+    stock: 130,
+    requiresPrescription: false,
+    description: 'Daily bone and joint nutrition supplement suitable for adults and elderly patients.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-922',
+    name: 'Digital Blood Pressure Monitor',
+    saltComposition: 'Automatic Upper Arm BP Device',
+    brandEquivalent: 'Branded Digital BP Monitor',
+    category: 'Devices',
+    dosageForm: 'Medical Device',
+    packSize: '1 Unit',
+    janAushadhiPrice: 890,
+    brandedPrice: 2150,
+    stock: 10,
+    requiresPrescription: false,
+    description: 'Easy-read home digital BP monitor with cuff and memory tracking.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-340',
+    name: 'Levothyroxine Sodium IP 50 mcg',
+    saltComposition: 'Levothyroxine 50 mcg',
+    brandEquivalent: 'Thyronorm 50 / Eltroxin 50',
+    category: 'Thyroid',
+    dosageForm: 'Tablet',
+    packSize: '100 Tablets',
+    janAushadhiPrice: 35,
+    brandedPrice: 120,
+    stock: 75,
+    requiresPrescription: true,
+    description: 'Daily thyroid hormone replacement therapy taken on an empty stomach.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-341',
+    name: 'Levothyroxine Sodium IP 25 mcg',
+    saltComposition: 'Levothyroxine 25 mcg',
+    brandEquivalent: 'Thyronorm 25',
+    category: 'Thyroid',
+    dosageForm: 'Tablet',
+    packSize: '100 Tablets',
+    janAushadhiPrice: 32,
+    brandedPrice: 110,
+    stock: 65,
+    requiresPrescription: true,
+    description: 'Low-dose thyroid hormone replacement tablet as advised by your physician.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-650',
+    name: 'Cetirizine HCl IP 10 mg',
+    saltComposition: 'Cetirizine 10 mg',
+    brandEquivalent: 'Cetzine / Okacet',
+    category: 'Respiratory',
+    dosageForm: 'Tablet',
+    packSize: '10 Tablets',
+    janAushadhiPrice: 6,
+    brandedPrice: 22,
+    stock: 220,
+    requiresPrescription: false,
+    description: 'Fast relief from sneezing, runny nose, itchy eyes, and allergic rhinitis.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-655',
+    name: 'Montelukast 10 mg + Levocetirizine 5 mg',
+    saltComposition: 'Montelukast Sodium 10 mg + Levocetirizine 5 mg',
+    brandEquivalent: 'Montair LC / Montek LC',
+    category: 'Respiratory',
+    dosageForm: 'Tablet',
+    packSize: '10 Tablets',
+    janAushadhiPrice: 24,
+    brandedPrice: 185,
+    stock: 90,
+    requiresPrescription: true,
+    description: 'Evening anti-allergy combination prescribed for allergic rhinitis and mild asthma care.',
+    isFeatured: true,
+  },
+  {
+    drugCode: 'JAK-212',
+    name: 'ORS Powder WHO Formula (21.8 g)',
+    saltComposition: 'Oral Rehydration Salts IP',
+    brandEquivalent: 'Electral Powder',
+    category: 'Gastro',
+    dosageForm: 'Sachet',
+    packSize: '1 Sachet (1L)',
+    janAushadhiPrice: 7,
+    brandedPrice: 22,
+    stock: 250,
+    requiresPrescription: false,
+    description: 'WHO-recommended electrolyte formula for quick recovery from dehydration and heat exhaustion.',
+    isFeatured: false,
+  },
+  {
+    drugCode: 'JAK-928',
+    name: 'Digital Glucometer Kit (with 10 Strips)',
+    saltComposition: 'Blood Glucose Monitoring System',
+    brandEquivalent: 'Branded Glucometer Kit',
+    category: 'Devices',
+    dosageForm: 'Medical Device',
+    packSize: '1 Kit',
+    janAushadhiPrice: 525,
+    brandedPrice: 1350,
+    stock: 14,
+    requiresPrescription: false,
+    description: 'Compact home blood sugar monitor including lancing device and starter strips.',
+    isFeatured: false,
+  },
+];
+
+async function seed() {
+  await connectDB();
+
+  console.log('Seeding Jan Aushadhi Kendra catalog (Jamalpur, Munger, Bihar - 811214)...');
+  for (const med of SAMPLE_MEDICINES) {
+    await Medicine.findOneAndUpdate({ drugCode: med.drugCode }, med, {
+      upsert: true,
+      new: true,
+      setDefaultsOnInsert: true,
+    });
+  }
+
+  let admin = await User.findOne({ phone: '9999999999' });
+  if (!admin) {
+    admin = await User.create({
+      name: 'Kendra Store Admin',
+      phone: '9999999999',
+      email: 'admin@janaushadhijamalpur.local',
+      password: 'Admin@1234',
+      role: 'admin',
+      defaultAddress: {
+        label: 'Store',
+        line1: 'Rampur Basti, Jamalpur',
+        city: 'Jamalpur',
+        district: 'Munger',
+        state: 'Bihar',
+        pinCode: '811214',
+      },
+    });
+    console.log('Created demo admin: phone 9999999999 / Admin@1234');
+  }
+
+  let customer = await User.findOne({ phone: '9876543210' });
+  if (!customer) {
+    customer = await User.create({
+      name: 'Rahul Kumar',
+      phone: '9876543210',
+      email: 'rahul@example.com',
+      password: 'User@1234',
+      role: 'customer',
+      defaultAddress: {
+        label: 'Home',
+        line1: 'Near Station Road, Rampur Basti, Jamalpur',
+        city: 'Jamalpur',
+        district: 'Munger',
+        state: 'Bihar',
+        pinCode: '811214',
+      },
+    });
+    console.log('Created demo customer: phone 9876543210 / User@1234');
+  }
+
+  // Create one sample order if none exist so Orders/Admin pages have realistic initial state
+  const existingOrders = await Order.countDocuments();
+  if (existingOrders === 0) {
+    const para = await Medicine.findOne({ drugCode: 'JAK-014' });
+    const panto = await Medicine.findOne({ drugCode: 'JAK-203' });
+    if (para && panto) {
+      const subtotal = para.janAushadhiPrice * 2 + panto.janAushadhiPrice * 2;
+      const brandedTotal = para.brandedPrice * 2 + panto.brandedPrice * 2;
+      await Order.create({
+        orderNumber: 'JAK-DEMO-0001',
+        user: customer._id,
+        items: [
+          {
+            medicine: para._id,
+            drugCode: para.drugCode,
+            name: para.name,
+            packSize: para.packSize,
+            requiresPrescription: para.requiresPrescription,
+            unitPrice: para.janAushadhiPrice,
+            brandedUnitPrice: para.brandedPrice,
+            quantity: 2,
+            lineTotal: para.janAushadhiPrice * 2,
+            lineSavings: (para.brandedPrice - para.janAushadhiPrice) * 2,
+          },
+          {
+            medicine: panto._id,
+            drugCode: panto.drugCode,
+            name: panto.name,
+            packSize: panto.packSize,
+            requiresPrescription: panto.requiresPrescription,
+            unitPrice: panto.janAushadhiPrice,
+            brandedUnitPrice: panto.brandedPrice,
+            quantity: 2,
+            lineTotal: panto.janAushadhiPrice * 2,
+            lineSavings: (panto.brandedPrice - panto.janAushadhiPrice) * 2,
+          },
+        ],
+        fulfillmentType: 'pickup',
+        shippingAddress: {
+          name: customer.name,
+          phone: customer.phone,
+          line1: 'Store Pickup — Rampur Basti, Jamalpur, Dist. Munger, Bihar – 811214',
+          city: 'Jamalpur',
+          district: 'Munger',
+          state: 'Bihar',
+          pinCode: '811214',
+        },
+        requiresPrescriptionVerification: true,
+        paymentMethod: 'PAY_AT_COUNTER',
+        subtotal,
+        brandedTotal,
+        totalSavings: brandedTotal - subtotal,
+        deliveryFee: 0,
+        grandTotal: subtotal,
+        status: 'packed',
+        statusHistory: [
+          { status: 'placed', note: 'Pickup order placed for Rampur Basti, Jamalpur counter.' },
+          { status: 'verified', note: 'Pharmacist verified prescription.' },
+          { status: 'packed', note: 'Medicines packed and ready shortly.' },
+        ],
+      });
+      console.log('Seeded sample order JAK-DEMO-0001');
+    }
+  }
+
+  console.log(`Seed complete! ${SAMPLE_MEDICINES.length} medicines ready.`);
+  await mongoose.disconnect();
+}
+
+seed().catch((err) => {
+  console.error('Seed failed:', err);
+  process.exit(1);
+});
